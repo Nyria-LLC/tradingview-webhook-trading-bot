@@ -1,0 +1,6 @@
+{
+  "secret": "demo-secret-local-dry-run",
+  "symbol": "AAPL",
+  "action": "buy",
+  "quantity": 1
+}

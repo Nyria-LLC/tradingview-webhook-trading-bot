@@ -1,6 +1,25 @@
 # TradingView webhook trading bot
 
-A self-hosted TradingView webhook bot, written in Python with FastAPI. It turns a TradingView alert into a stock or ETF order at Alpaca, Tradier, tastytrade or Charles Schwab. It starts in dry run, and a live order needs that broker's own flag. MIT licensed.
+Turn a TradingView alert into a stock or ETF order at Alpaca, Tradier, tastytrade or Charles Schwab. Self-hosted, written in Python with FastAPI, and dry run by default.
+
+[![License: MIT](https://img.shields.io/github/license/Nyria-LLC/tradingview-webhook-trading-bot)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![Dry run by default](https://img.shields.io/badge/dry%20run-by%20default-2ea44f)](#quick-start)
+[![GitHub stars](https://img.shields.io/github/stars/Nyria-LLC/tradingview-webhook-trading-bot?style=flat)](https://github.com/Nyria-LLC/tradingview-webhook-trading-bot/stargazers)
+
+![A TradingView alert goes in and the dry-run order comes out](docs/demo/demo.gif)
+
+## Try it in 30 seconds
+
+```sh
+python -m pip install .
+WEBHOOK_SECRET=try-it-secret-0123456789 uvicorn tvbot.app:create_app --factory --host 127.0.0.1 --port 8000
+curl -X POST http://127.0.0.1:8000/webhook -H "Content-Type: application/json" -d '{"secret": "try-it-secret-0123456789", "symbol": "AAPL", "action": "buy", "quantity": 1}'
+```
+
+Run the last line in a second terminal. It is a dry run, so nothing reaches a broker. The bot answers with the order it would send.
+
+Prefer not to run a server? [Nyria Paper](https://nyria.io/guides/webhook-trading-bot-for-stocks?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot) runs the same alerts on a free simulator, no card needed.
 
 ## How do I automate TradingView alerts to my broker?
 
