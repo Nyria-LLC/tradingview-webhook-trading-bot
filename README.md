@@ -340,6 +340,22 @@ TradingView cancels a webhook request after three seconds, and the bot finishes 
 
 TradingView's resend rule covers 500 to 599 responses except 504. It documents no resend after a timeout. Each Alpaca, Tradier and tastytrade call waits up to `BROKER_TIMEOUT_SECONDS`, 10 by default, and schwab-py uses its own 30 seconds. The tests do not cover the case where TradingView disconnects mid-request.
 
+### How do I automate Discord trade alerts into my brokerage account?
+
+Invite the Nyria bot to a Discord server you run and pick the channel where the alerts are posted. Deploy a bot on your broker account with a budget per entry, and each alert becomes an order in your own account at Charles Schwab, tastytrade, Alpaca or Tradier. Steps are in [the Discord guide](https://nyria.io/guides/copy-discord-alerts-to-broker?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot), and paper is free.
+
+### How do I send Telegram trade alerts to my broker automatically?
+
+Press Start with @NyriaAlertsBot and add it as an admin of a Telegram group or channel you run. It only reads messages. Create a strategy that reads that chat, then deploy a bot on your broker account, and each alert posted there becomes an order. Steps are in [the Telegram guide](https://nyria.io/guides/telegram-alerts-to-broker?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot).
+
+### How do I connect TradingView alerts to Schwab, tastytrade or Tradovate?
+
+Connect the broker to Nyria, then paste your strategy's webhook URL into the TradingView alert under Notifications. Nyria places the order in your own account. Guides: [Charles Schwab](https://nyria.io/guides/tradingview-webhook-to-schwab?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot), [tastytrade](https://nyria.io/automate/tradingview-to-tastytrade?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot) and [Tradovate](https://nyria.io/guides/tradingview-tradovate-webhook?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot).
+
+### Can I sell my trading alerts as automated copy trading?
+
+Yes. Publish your alerts as a strategy on Nyria, set a price for each tier, and every paying member deploys a bot that places your alerts in their own broker account. Members pay through Nyria's checkout or your Whop or Stripe. Details are on the [creators page](https://nyria.io/creators?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot).
+
 ## Prefer not to run a server?
 
 [Nyria](https://nyria.io/guides/webhook-trading-bot-for-stocks?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot) is the hosted alternative. It turns TradingView, Discord and Telegram alerts into orders in your own brokerage account. It handles options, and it has a free paper account to test first. Nyria maintains this repository.
