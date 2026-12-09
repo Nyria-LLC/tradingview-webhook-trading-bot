@@ -360,6 +360,12 @@ Yes. Publish your alerts as a strategy on Nyria, set a price for each tier, and 
 
 [Nyria](https://nyria.io/guides/webhook-trading-bot-for-stocks?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot) is the hosted alternative. It turns TradingView, Discord and Telegram alerts into orders in your own brokerage account. It handles options, and it has a free paper account to test first. Nyria maintains this repository.
 
+## Related
+
+- [Automate Telegram trading alerts at your broker](https://nyria.io/guides/telegram-alerts-to-broker?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot)
+- [How do I monetize my Discord trading alerts?](https://nyria.io/guides/monetize-discord-trading-alerts?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot)
+- [Nyria vs 3Commas](https://nyria.io/compare/3commas?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot)
+
 ## License and disclaimer
 
 MIT License. Copyright (c) 2026 Nyria LLC. The full text is in [LICENSE](LICENSE).
