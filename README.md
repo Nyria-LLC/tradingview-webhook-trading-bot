@@ -364,6 +364,8 @@ Yes. Publish your alerts as a strategy on Nyria, set a price for each tier, and 
 
 - [Automate Telegram trading alerts at your broker](https://nyria.io/guides/telegram-alerts-to-broker?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot)
 - [How do I monetize my Discord trading alerts?](https://nyria.io/guides/monetize-discord-trading-alerts?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot)
+- [Nyria vs TradersPost](https://nyria.io/compare/traderspost?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot)
+- [Nyria vs SignalStack](https://nyria.io/compare/signalstack?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot)
 - [Nyria vs 3Commas](https://nyria.io/compare/3commas?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot)
 
 ## License and disclaimer
