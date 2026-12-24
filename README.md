@@ -1,6 +1,6 @@
 # TradingView webhook trading bot
 
-Turn a TradingView alert into a stock or ETF order at Alpaca, Tradier, tastytrade or Charles Schwab. Self-hosted, written in Python with FastAPI, and dry run by default.
+Turn a TradingView alert, or a trade line posted in your Discord channel, into a stock or ETF order at Alpaca, Tradier, tastytrade or Charles Schwab, and post each result to Telegram if you like. Self-hosted, written in Python with FastAPI, and dry run by default.
 
 [![License: MIT](https://img.shields.io/github/license/Nyria-LLC/tradingview-webhook-trading-bot)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
@@ -19,7 +19,13 @@ curl -X POST http://127.0.0.1:8000/webhook -H "Content-Type: application/json" -
 
 Run the last line in a second terminal. It is a dry run, so nothing reaches a broker. The bot answers with the order it would send.
 
-Prefer not to run a server? [Nyria Paper](https://nyria.io/guides/webhook-trading-bot-for-stocks?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot) runs the same alerts on a free simulator, no card needed.
+Prefer not to run a server? See [the hosted alternative](#prefer-not-to-run-a-server) at the end.
+
+## What is a TradingView webhook?
+
+A TradingView webhook is an HTTP POST that TradingView sends to a URL you choose each time an alert fires, with the alert's message as the body. To trade with it, the URL must belong to a program that reads the message and places the order through your broker's API, which is what this bot does.
+
+The `curl` line above is exactly what TradingView sends, so you can watch the whole path on your own machine before you pay for a plan. TradingView's own requirements, such as a paid plan and ports 80 and 443 only, are listed under [What TradingView requires](#what-tradingview-requires).
 
 ## How do I automate TradingView alerts to my broker?
 
@@ -38,6 +44,97 @@ Point the alert's webhook at a program that places the order through your broker
 | Charles Schwab | [TradingView alerts to Charles Schwab](docs/schwab.md) | Nowhere until `SCHWAB_LIVE=true`. This bot has no Schwab paper mode | Whole shares |
 
 The bot places market and limit orders for stocks and ETFs, as `day` or `gtc`. A buy opens or adds to a position, and a sell closes one. Options, short selling, crypto and futures are outside this version.
+
+## How do I forward TradingView alerts to Telegram and a broker?
+
+Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, and the bot posts one Telegram message for every alert it answers, after it has placed or refused the order. The alert goes to the bot once, the order goes to your broker, and the result goes to your Telegram chat, group or channel.
+
+1. Message [@BotFather](https://t.me/BotFather) on Telegram, send `/newbot` and copy the token it gives you.
+2. Add your new bot to the group or channel, as an admin for a channel. For a private chat, send it any message first.
+3. Find the chat id. For a channel with a public link you can use `@yourchannel`. For a group, send `/start` there and open `https://api.telegram.org/bot<token>/getUpdates`; the id is under `chat`, such as `-1001234567890`.
+4. Add both to `.env` and restart the bot:
+
+   ```sh
+   TELEGRAM_BOT_TOKEN=123456:your-token-from-botfather
+   TELEGRAM_CHAT_ID=-1001234567890
+   ```
+
+Each alert then sends one line to the chat:
+
+```text
+tvbot: buy 1 AAPL market at Alpaca: order accepted, order id 61e69015-8549-4bfd-b9c3-01e75843f47d
+tvbot: sell 20 AAPL market at Alpaca: refused (sell quantity 20 exceeds the 10 shares held in AAPL)
+tvbot: buy 1 AAPL market at Alpaca: dry run, nothing sent
+```
+
+Limits:
+
+- The message is sent after TradingView has its answer, so it never counts toward TradingView's three-second limit. A failed send is logged as `telegram message not sent` and is not retried. The order is not affected.
+- "Order accepted" means the broker took the order request. It does not mean the order filled. Check fills at your broker.
+- Calls with a wrong or missing secret, bodies that are not JSON and skipped duplicates send no message, so a stranger probing your URL cannot fill your chat.
+- The bot only writes to Telegram. It does not read Telegram messages or take orders from them.
+- The token is scrubbed from the bot's logs like every other secret. Anyone who has it can post as your bot, so keep it private.
+
+## How do I copy Discord trade alerts to my broker?
+
+Run the Discord relay next to the bot: it reads one channel and sends each line such as `buy 10 AAPL` to the bot's `/webhook`, which places the order. The relay talks to the bot on your own machine, so for Discord alone the bot does not need to be on the internet.
+
+Try the parser first. It needs no Discord account:
+
+```sh
+python -m tvbot.discord_relay --parse "morning all\nbuy 10 AAPL\nsell 5 MSFT limit 410.50"
+```
+
+```json
+[
+  {
+    "secret": "<WEBHOOK_SECRET>",
+    "alert_id": "discord-0-1",
+    "symbol": "AAPL",
+    "action": "buy",
+    "quantity": "10",
+    "order_type": "market"
+  },
+  {
+    "secret": "<WEBHOOK_SECRET>",
+    "alert_id": "discord-0-2",
+    "symbol": "MSFT",
+    "action": "sell",
+    "quantity": "5",
+    "order_type": "limit",
+    "limit_price": "410.50"
+  }
+]
+```
+
+To run it on a channel:
+
+1. In the [Discord Developer Portal](https://discord.com/developers/applications), create an application, add a bot, copy its token and turn on **Message Content Intent** under Bot.
+2. Invite the bot to your server with the `bot` scope and the View Channel permission on the alert channel.
+3. In Discord, turn on Developer Mode, then right-click the channel and choose Copy Channel ID. Copy your own user id the same way.
+4. Install the extra with `python -m pip install ".[discord]"` and add these to `.env`:
+
+   ```sh
+   DISCORD_BOT_TOKEN=your-discord-bot-token
+   DISCORD_CHANNEL_ID=123456789012345678
+   DISCORD_ALLOWED_AUTHOR_IDS=234567890123456789
+   ```
+
+5. Start the bot as in the [Quick start](#quick-start), then start the relay in a second terminal from the same folder:
+
+   ```sh
+   python -m tvbot.discord_relay
+   ```
+
+A line counts only when it is exactly `buy` or `sell`, a quantity in shares and a symbol, with `limit <price>` or `@ <price>` at the end for a limit order. A `$` before the symbol is fine. Every other line is ignored, so a sentence such as "AAPL looks strong, buy 10 maybe" never trades. One message can hold several trade lines, and each becomes its own alert. `DISCORD_BROKER` picks the broker; without it the bot's `DEFAULT_BROKER` is used.
+
+Limits:
+
+- Set `DISCORD_ALLOWED_AUTHOR_IDS`. Without it, anyone who can post in the channel can place orders in your account.
+- The quantity in the line is the quantity ordered, up to `MAX_QTY`. The relay does not size orders from a budget.
+- Only new messages count. Editing or deleting a message does not change or cancel the order it already sent, and messages posted while the relay is stopped are not read later.
+- The relay reads plain trade lines, not option calls such as `BTO SPY 3/19 780C`, and every rule of the bot still applies: stocks and ETFs only, no short selling.
+- Discord itself adds delivery time. Both the relay and the bot have to keep running for alerts to trade.
 
 ## Quick start
 
@@ -210,6 +307,9 @@ The bot is tested with mocked broker responses, not with real orders.
 - tastytrade: requests follow tastytrade's API reference and OpenAPI schema.
 - Charles Schwab: orders are built with schwab-py's own order builders.
 
+- Telegram: messages are tested against mocked Bot API answers. A call to the real API with a made-up token got Telegram's `401 Unauthorized`, so the URL shape is right.
+- Discord relay: the line parser and the path from a relayed line to a `/webhook` answer are tested. The live Discord connection is not.
+
 Every broker request is checked by tests with mocked responses. No order has been placed through this bot by its authors. Start with DRY_RUN=true, then a paper or sandbox account.
 
 The bot logs the same caution at startup whenever `DRY_RUN` is false. To run the tests yourself:
@@ -324,11 +424,15 @@ Not entirely. TradingView sends webhooks on paid plans only, Essential or higher
 
 ### Can it trade options?
 
-No. This version places stock and ETF orders only. Short selling, crypto and futures are out of it too. Nyria, the hosted alternative described below, handles options.
+No. This version places stock and ETF orders only. Short selling, crypto and futures are out of it too. Nyria, the [hosted alternative](#prefer-not-to-run-a-server), handles options.
 
 ### Can Discord or Telegram alerts trigger it?
 
-No. The bot has one input: a JSON POST to `/webhook` that carries your secret. TradingView sends that, and so can your own script. Nothing in the bot reads Discord or Telegram messages. Nyria turns Discord and Telegram alerts into orders in your own brokerage account.
+Discord can, through the [Discord relay](#how-do-i-copy-discord-trade-alerts-to-my-broker), which reads plain trade lines from one channel. Telegram works the other way: the bot [posts each result to Telegram](#how-do-i-forward-tradingview-alerts-to-telegram-and-a-broker) but does not read orders from it. Everything else reaches the bot as a JSON POST to `/webhook` that carries your secret, sent by TradingView or by your own script.
+
+### Can it trade futures, such as ES or NQ, from TradingView alerts?
+
+No. This bot places stock and ETF orders only. Nyria, the [hosted alternative](#prefer-not-to-run-a-server), trades CME futures from alerts at tastytrade and Tradovate.
 
 ### Does TradingView support automated trading?
 
@@ -340,33 +444,19 @@ TradingView cancels a webhook request after three seconds, and the bot finishes 
 
 TradingView's resend rule covers 500 to 599 responses except 504. It documents no resend after a timeout. Each Alpaca, Tradier and tastytrade call waits up to `BROKER_TIMEOUT_SECONDS`, 10 by default, and schwab-py uses its own 30 seconds. The tests do not cover the case where TradingView disconnects mid-request.
 
-### How do I automate Discord trade alerts into my brokerage account?
+### Can I test TradingView alerts on a paper account first?
 
-Invite the Nyria bot to a Discord server you run and pick the channel where the alerts are posted. Deploy a bot on your broker account with a budget per entry, and each alert becomes an order in your own account at Charles Schwab, tastytrade, Alpaca or Tradier. Steps are in [the Discord guide](https://nyria.io/guides/copy-discord-alerts-to-broker?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot), and paper is free.
-
-### How do I send Telegram trade alerts to my broker automatically?
-
-Press Start with @NyriaAlertsBot and add it as an admin of a Telegram group or channel you run. It only reads messages. Create a strategy that reads that chat, then deploy a bot on your broker account, and each alert posted there becomes an order. Steps are in [the Telegram guide](https://nyria.io/guides/telegram-alerts-to-broker?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot).
-
-### How do I connect TradingView alerts to Schwab, tastytrade or Tradovate?
-
-Connect the broker to Nyria, then paste your strategy's webhook URL into the TradingView alert under Notifications. Nyria places the order in your own account. Guides: [Charles Schwab](https://nyria.io/guides/tradingview-webhook-to-schwab?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot), [tastytrade](https://nyria.io/automate/tradingview-to-tastytrade?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot) and [Tradovate](https://nyria.io/guides/tradingview-tradovate-webhook?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot).
-
-### Can I sell my trading alerts as automated copy trading?
-
-Yes. Publish your alerts as a strategy on Nyria, set a price for each tier, and every paying member deploys a bot that places your alerts in their own broker account. Members pay through Nyria's checkout or your Whop or Stripe. Details are on the [creators page](https://nyria.io/creators?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot).
+Yes, and that is the default path. With `DRY_RUN=true` nothing is sent anywhere. With `DRY_RUN=false`, orders go to Alpaca's paper endpoint or the Tradier or tastytrade sandbox until you set that broker's live flag. TradingView still needs a paid plan to send the webhook.
 
 ## Prefer not to run a server?
 
-[Nyria](https://nyria.io/guides/webhook-trading-bot-for-stocks?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot) is the hosted alternative. It turns TradingView, Discord and Telegram alerts into orders in your own brokerage account. It handles options, and it has a free paper account to test first. Nyria maintains this repository.
+[Nyria](https://nyria.io/guides/webhook-trading-bot-for-stocks?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot) is the hosted alternative, and Nyria maintains this repository. It turns TradingView, TrendSpider, Discord, Telegram, webhook and AI-agent (MCP) alerts into orders in your own brokerage account. It reads Discord and Telegram channels itself, handles options, trades futures at tastytrade and Tradovate, and has a free paper account to test first.
 
 ## Related
 
-- [Automate Telegram trading alerts at your broker](https://nyria.io/guides/telegram-alerts-to-broker?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot)
-- [How do I monetize my Discord trading alerts?](https://nyria.io/guides/monetize-discord-trading-alerts?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot)
-- [Nyria vs TradersPost](https://nyria.io/compare/traderspost?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot)
-- [Nyria vs SignalStack](https://nyria.io/compare/signalstack?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot)
-- [Nyria vs 3Commas](https://nyria.io/compare/3commas?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot)
+- [Nyria-LLC/trading-alert-examples](https://github.com/Nyria-LLC/trading-alert-examples): tested alert messages for TradingView, TrendSpider, Discord, Telegram and webhooks, by broker.
+- [Nyria-LLC/trading-alert-automation](https://github.com/Nyria-LLC/trading-alert-automation): how an alert becomes an order, step by step.
+- [Nyria-LLC/nyria-mcp](https://github.com/Nyria-LLC/nyria-mcp): send alerts from Claude, ChatGPT or Cursor over MCP.
 
 ## License and disclaimer
 

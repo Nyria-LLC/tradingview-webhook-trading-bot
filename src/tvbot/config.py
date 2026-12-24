@@ -60,6 +60,8 @@ class Settings:
     schwab_token_path: str
     schwab_live: bool
     schwab_allow_unchecked_sells: bool
+    telegram_bot_token: str = field(default="", repr=False)
+    telegram_chat_id: str = field(default="", repr=False)
 
 
 def _text(environ: Mapping[str, str], name: str, default: str = "") -> str:
@@ -140,6 +142,11 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
     if ips_only and not ips:
         raise ConfigError("TRADINGVIEW_IPS must list at least one address when TRADINGVIEW_IPS_ONLY is true")
 
+    telegram_token = _text(environ, "TELEGRAM_BOT_TOKEN")
+    telegram_chat = _text(environ, "TELEGRAM_CHAT_ID")
+    if bool(telegram_token) != bool(telegram_chat):
+        raise ConfigError("TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID must be set together, or both left empty")
+
     return Settings(
         webhook_secret=secret,
         dry_run=_bool(environ, "DRY_RUN", True),
@@ -169,4 +176,6 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
         schwab_token_path=_text(environ, "SCHWAB_TOKEN_PATH", "schwab_token.json"),
         schwab_live=_bool(environ, "SCHWAB_LIVE", False),
         schwab_allow_unchecked_sells=_bool(environ, "SCHWAB_ALLOW_UNCHECKED_SELLS", False),
+        telegram_bot_token=telegram_token,
+        telegram_chat_id=telegram_chat,
     )

@@ -19,6 +19,7 @@ from typing import Any
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -37,6 +38,7 @@ from .brokers.base import (
 from .brokers.schwab import SchwabBroker
 from .config import BROKER_NAMES, Settings, load_settings
 from .logs import Scrubber, setup_logging
+from .notify import TelegramNotifier, describe
 from .state import DedupeCache, SymbolLocks
 
 logger = logging.getLogger("tvbot")
@@ -119,6 +121,11 @@ def create_app(
     brokers = make_brokers(settings, client, schwab_client_factory, scrubber)
     dedupe = DedupeCache(settings.dedupe_seconds, clock or time.monotonic)
     locks = SymbolLocks()
+    notifier = (
+        TelegramNotifier(settings.telegram_bot_token, settings.telegram_chat_id, client, scrubber.scrub)
+        if settings.telegram_bot_token
+        else None
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -237,13 +244,22 @@ def create_app(
             note(logging.WARNING, intent, 424, UNEXPECTED)
             return 424, _error(UNEXPECTED), False
 
-    def process(raw: bytes, payload: dict) -> tuple[int, dict]:
+    def process(raw: bytes, payload: dict) -> tuple[int, dict, OrderIntent | None, bool]:
+        """Answer one alert; also returns its intent and whether its secret was right."""
         try:
             check_secret(payload, settings)
+        except AlertError as exc:
+            _safe(logger.warning, "webhook refused status=%s: %s", exc.status, exc.message)
+            return exc.status, _error(exc.message), None, False
+        try:
             intent = parse_alert(payload, settings)
         except AlertError as exc:
             _safe(logger.warning, "webhook refused status=%s: %s", exc.status, exc.message)
-            return exc.status, _error(exc.message)
+            return exc.status, _error(exc.message), None, True
+        status, body = answer(raw, intent)
+        return status, body, intent, True
+
+    def answer(raw: bytes, intent: OrderIntent) -> tuple[int, dict]:
         broker = app.state.brokers[intent.broker]
         try:
             broker.validate(intent)
@@ -299,7 +315,15 @@ def create_app(
             _safe(logger.warning, "webhook refused status=400: body must be a JSON object")
             return JSONResponse(_error("body must be a JSON object"), status_code=400)
 
-        status, body = await run_in_threadpool(process, raw, payload)
-        return JSONResponse(body, status_code=status)
+        status, body, intent, authenticated = await run_in_threadpool(process, raw, payload)
+        background = None
+        if notifier is not None and authenticated:
+            try:
+                text = describe(intent, status, body)
+            except Exception:
+                text = None
+            if text:
+                background = BackgroundTask(notifier.send, text)
+        return JSONResponse(body, status_code=status, background=background)
 
     return app

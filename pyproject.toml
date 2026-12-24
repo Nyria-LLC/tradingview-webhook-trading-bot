@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 schwab = ["schwab-py>=1.6,<2.0"]
+discord = ["discord.py>=2.3,<3.0"]
 dev = ["pytest>=8"]
 
 [tool.setuptools.packages.find]

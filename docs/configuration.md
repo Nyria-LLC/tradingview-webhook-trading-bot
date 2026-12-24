@@ -73,6 +73,30 @@ Guide: [How to send TradingView alerts to tastytrade](tastytrade.md).
 
 Guide: [How to send TradingView alerts to Charles Schwab](schwab.md).
 
+## Telegram messages (optional)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TELEGRAM_BOT_TOKEN` | none | A bot token from @BotFather. When set, the bot posts each authenticated alert's outcome to `TELEGRAM_CHAT_ID`. |
+| `TELEGRAM_CHAT_ID` | none | The chat, group or channel that receives the messages, such as `-1001234567890` or `@yourchannel`. |
+
+Set both or neither; one without the other stops startup with an error. Guide: [How do I forward TradingView alerts to Telegram and a broker?](../README.md#how-do-i-forward-tradingview-alerts-to-telegram-and-a-broker)
+
+## Discord relay (optional)
+
+These are read by `python -m tvbot.discord_relay`, not by the bot itself.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DISCORD_BOT_TOKEN` | none | The token of your Discord bot. Its Message Content Intent must be on. |
+| `DISCORD_CHANNEL_ID` | none | The one channel the relay reads. |
+| `DISCORD_ALLOWED_AUTHOR_IDS` | empty | Comma-separated user ids whose lines may trade. Empty lets anyone who can post in the channel trade. |
+| `DISCORD_BROKER` | empty | The `broker` sent with each alert. Empty uses the bot's `DEFAULT_BROKER`. |
+| `TVBOT_WEBHOOK_URL` | `http://127.0.0.1:8000/webhook` | Where the relay sends each alert. |
+| `WEBHOOK_SECRET` | none | The same secret the bot uses. |
+
+Guide: [How do I copy Discord trade alerts to my broker?](../README.md#how-do-i-copy-discord-trade-alerts-to-my-broker)
+
 ## How values are read
 
 - **Booleans** ignore case and surrounding spaces. `1`, `true`, `yes` and `on` mean true. `0`, `false`, `no` and `off` mean false. An empty value means the default. Any other value stops startup with an error that names the variable.

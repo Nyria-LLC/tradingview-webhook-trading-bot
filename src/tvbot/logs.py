@@ -31,6 +31,7 @@ class Scrubber:
             "schwab_app_key",
             "schwab_app_secret",
             "schwab_account_number",
+            "telegram_bot_token",
         ):
             self.add(getattr(settings, name, ""))
 
