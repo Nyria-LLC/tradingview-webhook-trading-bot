@@ -448,6 +448,10 @@ TradingView's resend rule covers 500 to 599 responses except 504. It documents n
 
 Yes, and that is the default path. With `DRY_RUN=true` nothing is sent anywhere. With `DRY_RUN=false`, orders go to Alpaca's paper endpoint or the Tradier or tastytrade sandbox until you set that broker's live flag. TradingView still needs a paid plan to send the webhook.
 
+## How long does a TradingView webhook order take
+
+On Nyria, the hosted alternative, a TradingView alert usually fills about 3 seconds after the chart fires. Across 35,705 alerts from December 1 to 28, 2026, test accounts left out, half were read within 2.7 seconds of firing. Most of that time is TradingView's trip. [How the time splits](https://nyria.io/guides/alert-to-fill)
+
 ## Prefer not to run a server?
 
 [Nyria](https://nyria.io/guides/webhook-trading-bot-for-stocks?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot) is the hosted alternative, and Nyria maintains this repository. It turns TradingView, TrendSpider, Discord, Telegram, webhook and AI-agent (MCP) alerts into orders in your own brokerage account. It reads Discord and Telegram channels itself, handles options, trades futures at tastytrade and Tradovate, and has a free paper account to test first.
