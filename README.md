@@ -461,6 +461,7 @@ On Nyria, the hosted alternative, a TradingView alert usually fills about 3 seco
 - [Nyria-LLC/trading-alert-examples](https://github.com/Nyria-LLC/trading-alert-examples): tested alert messages for TradingView, TrendSpider, Discord, Telegram and webhooks, by broker.
 - [Nyria-LLC/trading-alert-automation](https://github.com/Nyria-LLC/trading-alert-automation): how an alert becomes an order, step by step.
 - [Nyria-LLC/nyria-mcp](https://github.com/Nyria-LLC/nyria-mcp): send alerts from Claude, ChatGPT or Cursor over MCP.
+- [How to connect Charles Schwab to TradingView](https://nyria.io/guides/how-to-connect-tradingview-to-schwab): the hosted route for a Schwab account.
 
 ## License and disclaimer
 
