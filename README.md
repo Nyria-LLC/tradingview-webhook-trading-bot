@@ -454,7 +454,7 @@ On Nyria, the hosted alternative, a TradingView alert usually fills about 3 seco
 
 ## Prefer not to run a server?
 
-[Nyria](https://nyria.io/guides/webhook-trading-bot-for-stocks?utm_source=github&utm_medium=readme&utm_campaign=tradingview-webhook-trading-bot) is the hosted alternative, and Nyria maintains this repository. It turns TradingView, TrendSpider, Discord, Telegram, webhook and AI-agent (MCP) alerts into orders in your own brokerage account. It reads Discord and Telegram channels itself, handles options, trades futures at tastytrade and Tradovate, and has a free paper account to test first.
+[Nyria](https://nyria.io/guides/webhook-trading-bot-for-stocks) is the hosted alternative, and Nyria maintains this repository. It turns TradingView, TrendSpider, Discord, Telegram, webhook and AI-agent (MCP) alerts into orders in your own brokerage account. It reads Discord and Telegram channels itself, handles options, trades futures at tastytrade and Tradovate, and has a free paper account to test first.
 
 ## Related
 
